@@ -1,0 +1,17 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: ledger-core
+  datasource:
+    url: jdbc:postgresql://localhost:5432/sentinel_ledger
+    username: sentinel
+    password: sentinel_dev_password
+  jpa:
+    hibernate:
+      ddl-auto: validate # Flyway owns the schema; Hibernate only verifies it matches
+    open-in-view: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true # Safe because V1 was already applied manually earlier
