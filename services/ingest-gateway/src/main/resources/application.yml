@@ -1,0 +1,22 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: ingest-gateway
+  datasource:
+    url: jdbc:postgresql://localhost:5432/sentinel_ledger
+    username: sentinel
+    password: sentinel_dev_password
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+sentinel:
+  ledger-core:
+    base-url: http://localhost:8081
