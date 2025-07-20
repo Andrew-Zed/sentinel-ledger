@@ -2,6 +2,7 @@ package io.sentinel.gateway.service;
 
 import io.sentinel.gateway.domain.IdempotencyRecord;
 import io.sentinel.gateway.repository.IdempotencyRepository;
+import io.sentinel.gateway.service.IdempotencyCacheService.CachedIdempotencyEntry;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -15,9 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class IdempotencyService {
 
     private final IdempotencyRepository repository;
+    private final IdempotencyCacheService cacheService;
 
-    public IdempotencyService(IdempotencyRepository repository) {
+    public IdempotencyService(IdempotencyRepository repository, IdempotencyCacheService cacheService) {
         this.repository = repository;
+        this.cacheService = cacheService;
     }
 
     public String hashPayload(String rawBody) {
@@ -32,9 +35,22 @@ public class IdempotencyService {
 
     @Transactional
     public ReservationResult reserve(String key, String requestHash) {
+        Optional<CachedIdempotencyEntry> cached = cacheService.get(key);
+        if (cached.isPresent()) {
+            CachedIdempotencyEntry entry = cached.get();
+            if (!entry.requestHash().equals(requestHash)) {
+                return ReservationResult.payloadMismatch();
+            }
+            return ReservationResult.replay(entry.responseStatus(), entry.responseBody());
+        }
+
         Optional<IdempotencyRecord> existing = repository.findById(key);
         if (existing.isPresent()) {
-            return evaluateExisting(existing.get(), requestHash);
+            ReservationResult result = evaluateExisting(existing.get(), requestHash);
+            if (result.state() == ReservationResult.State.REPLAY) {
+                cacheService.putCompleted(key, requestHash, result.status(), result.body());
+            }
+            return result;
         }
 
         try {
@@ -53,6 +69,7 @@ public class IdempotencyService {
             .orElseThrow(() -> new IllegalStateException("Missing idempotency key: " + key));
         record.markCompleted(status, responseBody);
         repository.save(record);
+        cacheService.putCompleted(key, record.getRequestHash(), status, responseBody);
     }
 
     @Transactional
@@ -61,6 +78,7 @@ public class IdempotencyService {
             .orElseThrow(() -> new IllegalStateException("Missing idempotency key: " + key));
         record.markFailed(status, responseBody);
         repository.save(record);
+        cacheService.evict(key);
     }
 
     private ReservationResult evaluateExisting(IdempotencyRecord record, String requestHash) {
