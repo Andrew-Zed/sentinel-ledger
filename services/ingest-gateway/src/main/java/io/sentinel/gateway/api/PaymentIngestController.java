@@ -30,7 +30,7 @@ public class PaymentIngestController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> submitPayment(
-        @RequestHeader("Idempotency-Key") String idempotencyKey,
+        @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey,
         @RequestBody String rawPayload
     ) {
         if (idempotencyKey == null || idempotencyKey.isBlank()) {

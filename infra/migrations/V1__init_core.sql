@@ -10,16 +10,15 @@ CREATE TABLE accounts (
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 2. Idempotency Keys (scoped per client)
+-- 2. Idempotency Keys
 CREATE TABLE idempotency_keys (
-    client_id       VARCHAR(64) NOT NULL,
-    idempotency_key VARCHAR(128) NOT NULL,
-    request_hash    CHAR(64) NOT NULL, -- SHA-256 of canonical request payload
+    idempotency_key VARCHAR(128) PRIMARY KEY,
+    request_hash    VARCHAR(64) NOT NULL,
     status          VARCHAR(20) NOT NULL CHECK (status IN ('IN_PROGRESS', 'COMPLETED', 'FAILED')),
-    http_status     INT,
+    response_status INT,
     response_body   JSONB,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    PRIMARY KEY (client_id, idempotency_key)
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- 3. Double-Entry Journal & Lines
