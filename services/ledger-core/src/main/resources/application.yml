@@ -15,3 +15,16 @@ spring:
   flyway:
     enabled: true
     baseline-on-migrate: true # Safe because V1 was already applied manually earlier
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      retries: 3
+
+sentinel:
+  outbox:
+    topic: sentinel.ledger.journal-posted
+    batch-size: 50
+    fixed-delay-ms: 1000

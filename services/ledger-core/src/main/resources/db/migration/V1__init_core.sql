@@ -50,6 +50,8 @@ CREATE TABLE outbox_events (
     event_type      VARCHAR(64) NOT NULL,
     payload         JSONB NOT NULL,
     published_at    TIMESTAMPTZ,
+    retry_count     INT NOT NULL DEFAULT 0,
+    last_error      VARCHAR(1024),
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

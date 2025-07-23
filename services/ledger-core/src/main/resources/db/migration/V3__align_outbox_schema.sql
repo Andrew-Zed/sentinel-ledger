@@ -1,0 +1,5 @@
+ALTER TABLE outbox_events
+    ADD COLUMN IF NOT EXISTS retry_count INT NOT NULL DEFAULT 0;
+
+ALTER TABLE outbox_events
+    ADD COLUMN IF NOT EXISTS last_error VARCHAR(1024);

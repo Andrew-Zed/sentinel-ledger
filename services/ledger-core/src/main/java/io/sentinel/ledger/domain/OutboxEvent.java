@@ -32,6 +32,12 @@ public class OutboxEvent {
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
 
+    @Column(name = "retry_count", nullable = false)
+    private int retryCount;
+
+    @Column(name = "last_error", length = 1024)
+    private String lastError;
+
     protected OutboxEvent() {}
 
     public OutboxEvent(UUID id, String aggregateType, UUID aggregateId, String eventType, String payload) {
@@ -41,7 +47,22 @@ public class OutboxEvent {
         this.eventType = eventType;
         this.payload = payload;
         this.createdAt = OffsetDateTime.now();
+        this.retryCount = 0;
     }
 
     public UUID getId() { return id; }
+    public UUID getAggregateId() { return aggregateId; }
+    public String getPayload() { return payload; }
+
+    public void markPublished() {
+        this.publishedAt = OffsetDateTime.now();
+        this.lastError = null;
+    }
+
+    public void recordFailure(String errorMessage) {
+        this.retryCount++;
+        this.lastError = errorMessage == null
+            ? "Unknown publishing failure"
+            : errorMessage.substring(0, Math.min(errorMessage.length(), 1024));
+    }
 }
