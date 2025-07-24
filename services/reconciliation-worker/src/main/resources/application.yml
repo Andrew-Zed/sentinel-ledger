@@ -1,0 +1,16 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: reconciliation-worker
+  datasource:
+    url: jdbc:postgresql://localhost:5432/sentinel_ledger
+    username: sentinel
+    password: ${DB_PASSWORD:sentinel_dev_password}
+
+sentinel:
+  reconciliation:
+    fixed-delay-ms: 60000
+    stale-idempotency-minutes: 5
+    stale-outbox-minutes: 2
