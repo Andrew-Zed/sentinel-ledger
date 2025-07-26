@@ -50,7 +50,12 @@ CREATE TABLE outbox_events (
     event_type      VARCHAR(64) NOT NULL,
     payload         JSONB NOT NULL,
     published_at    TIMESTAMPTZ,
+    status          VARCHAR(20) NOT NULL DEFAULT 'PENDING'
+                    CHECK (status IN ('PENDING', 'IN_FLIGHT', 'PUBLISHED', 'FAILED')),
     retry_count     INT NOT NULL DEFAULT 0,
+    attempt_count   INT NOT NULL DEFAULT 0,
+    next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_attempt_at TIMESTAMPTZ,
     last_error      VARCHAR(1024),
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

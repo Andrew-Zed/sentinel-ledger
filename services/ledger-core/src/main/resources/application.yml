@@ -26,4 +26,5 @@ sentinel:
   outbox:
     topic: sentinel.ledger.journal-posted
     batch-size: 50
+    max-attempts: 8
     fixed-delay-ms: 1000
