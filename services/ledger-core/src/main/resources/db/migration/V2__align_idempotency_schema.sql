@@ -35,17 +35,6 @@ ALTER TABLE idempotency_keys
 
 DO $$
 BEGIN
-    IF EXISTS (
-        SELECT 1
-        FROM information_schema.columns
-        WHERE table_schema = 'public'
-          AND table_name = 'idempotency_keys'
-          AND column_name = 'client_id'
-    ) THEN
-        ALTER TABLE idempotency_keys DROP CONSTRAINT IF EXISTS idempotency_keys_pkey;
-        ALTER TABLE idempotency_keys DROP COLUMN client_id;
-    END IF;
-
     IF NOT EXISTS (
         SELECT 1
         FROM pg_constraint
@@ -53,7 +42,7 @@ BEGIN
           AND contype = 'p'
           AND conname = 'idempotency_keys_pkey'
     ) THEN
-        ALTER TABLE idempotency_keys ADD PRIMARY KEY (idempotency_key);
+        ALTER TABLE idempotency_keys ADD PRIMARY KEY (client_id, idempotency_key);
     END IF;
 END
 $$;

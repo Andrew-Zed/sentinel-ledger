@@ -24,9 +24,9 @@ public class IdempotencyCacheService {
         this.objectMapper = objectMapper;
     }
 
-    public Optional<CachedIdempotencyEntry> get(String key) {
+    public Optional<CachedIdempotencyEntry> get(String clientId, String key) {
         try {
-            String raw = redisTemplate.opsForValue().get(KEY_PREFIX + key);
+            String raw = redisTemplate.opsForValue().get(cacheKey(clientId, key));
             if (raw == null) {
                 return Optional.empty();
             }
@@ -37,11 +37,11 @@ public class IdempotencyCacheService {
         }
     }
 
-    public void putCompleted(String key, String requestHash, int responseStatus, String responseBody) {
+    public void putCompleted(String clientId, String key, String requestHash, int responseStatus, String responseBody) {
         try {
             CachedIdempotencyEntry entry = new CachedIdempotencyEntry(requestHash, responseStatus, responseBody);
             String serialized = objectMapper.writeValueAsString(entry);
-            redisTemplate.opsForValue().set(KEY_PREFIX + key, serialized, DEFAULT_TTL);
+            redisTemplate.opsForValue().set(cacheKey(clientId, key), serialized, DEFAULT_TTL);
         } catch (JsonProcessingException ex) {
             log.warn("Failed to serialize idempotency cache entry for key={}", key, ex);
         } catch (Exception ex) {
@@ -49,12 +49,16 @@ public class IdempotencyCacheService {
         }
     }
 
-    public void evict(String key) {
+    public void evict(String clientId, String key) {
         try {
-            redisTemplate.delete(KEY_PREFIX + key);
+            redisTemplate.delete(cacheKey(clientId, key));
         } catch (Exception ex) {
             log.warn("Redis idempotency evict failed for key={}", key, ex);
         }
+    }
+
+    private String cacheKey(String clientId, String key) {
+        return KEY_PREFIX + clientId + ":" + key;
     }
 
     public record CachedIdempotencyEntry(

@@ -9,9 +9,8 @@ import org.hibernate.type.SqlTypes;
 @Table(name = "idempotency_keys")
 public class IdempotencyRecord {
 
-    @Id
-    @Column(name = "idempotency_key", nullable = false, length = 128)
-    private String idempotencyKey;
+    @EmbeddedId
+    private IdempotencyId id;
 
     @Column(name = "request_hash", nullable = false, length = 64)
     private String requestHash;
@@ -34,8 +33,8 @@ public class IdempotencyRecord {
 
     protected IdempotencyRecord() {}
 
-    public IdempotencyRecord(String idempotencyKey, String requestHash) {
-        this.idempotencyKey = idempotencyKey;
+    public IdempotencyRecord(String clientId, String idempotencyKey, String requestHash) {
+        this.id = new IdempotencyId(clientId, idempotencyKey);
         this.requestHash = requestHash;
         this.status = "IN_PROGRESS";
         this.createdAt = OffsetDateTime.now();
@@ -56,7 +55,7 @@ public class IdempotencyRecord {
         this.updatedAt = OffsetDateTime.now();
     }
 
-    public String getIdempotencyKey() { return idempotencyKey; }
+    public IdempotencyId getId() { return id; }
     public String getRequestHash() { return requestHash; }
     public String getStatus() { return status; }
     public Integer getResponseStatus() { return responseStatus; }

@@ -35,11 +35,11 @@ class IdempotencyServiceTest {
     void replaysFromRedisWithoutHittingDatabase() {
         String payload = "{\"reference\":\"TX-1\"}";
         String hash = service.hashPayload(payload);
-        when(cacheService.get("k-1")).thenReturn(
+        when(cacheService.get("default", "k-1")).thenReturn(
             Optional.of(new CachedIdempotencyEntry(hash, 201, "{\"journalId\":\"123\"}"))
         );
 
-        ReservationResult result = service.reserve("k-1", hash);
+        ReservationResult result = service.reserve("default", "k-1", hash);
 
         assertEquals(ReservationResult.State.REPLAY, result.state());
         assertEquals(201, result.status());
@@ -50,11 +50,11 @@ class IdempotencyServiceTest {
     void rejectsPayloadMismatchOnCacheHit() {
         String hashA = service.hashPayload("{\"amount\":100}");
         String hashB = service.hashPayload("{\"amount\":200}");
-        when(cacheService.get("k-2")).thenReturn(
+        when(cacheService.get("default", "k-2")).thenReturn(
             Optional.of(new CachedIdempotencyEntry(hashA, 201, "{}"))
         );
 
-        ReservationResult result = service.reserve("k-2", hashB);
+        ReservationResult result = service.reserve("default", "k-2", hashB);
 
         assertEquals(ReservationResult.State.PAYLOAD_MISMATCH, result.state());
         verifyNoInteractions(repository);
@@ -63,11 +63,11 @@ class IdempotencyServiceTest {
     @Test
     void returnsInProgressWhenDbRowIsStillActive() {
         String hash = service.hashPayload("{\"amount\":100}");
-        IdempotencyRecord active = new IdempotencyRecord("k-3", hash);
-        when(cacheService.get("k-3")).thenReturn(Optional.empty());
-        when(repository.findById("k-3")).thenReturn(Optional.of(active));
+        IdempotencyRecord active = new IdempotencyRecord("default", "k-3", hash);
+        when(cacheService.get("default", "k-3")).thenReturn(Optional.empty());
+        when(repository.findById(any())).thenReturn(Optional.of(active));
 
-        ReservationResult result = service.reserve("k-3", hash);
+        ReservationResult result = service.reserve("default", "k-3", hash);
 
         assertEquals(ReservationResult.State.IN_PROGRESS, result.state());
         verify(repository, never()).saveAndFlush(any());

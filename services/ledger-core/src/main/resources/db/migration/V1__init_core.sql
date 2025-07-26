@@ -12,13 +12,15 @@ CREATE TABLE accounts (
 
 -- 2. Idempotency Keys
 CREATE TABLE idempotency_keys (
-    idempotency_key VARCHAR(128) PRIMARY KEY,
+    client_id       VARCHAR(64) NOT NULL,
+    idempotency_key VARCHAR(128) NOT NULL,
     request_hash    VARCHAR(64) NOT NULL,
     status          VARCHAR(20) NOT NULL CHECK (status IN ('IN_PROGRESS', 'COMPLETED', 'FAILED')),
     response_status INT,
     response_body   JSONB,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (client_id, idempotency_key)
 );
 
 -- 3. Double-Entry Journal & Lines

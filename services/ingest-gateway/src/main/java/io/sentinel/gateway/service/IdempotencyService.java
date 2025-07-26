@@ -1,6 +1,7 @@
 package io.sentinel.gateway.service;
 
 import io.sentinel.gateway.domain.IdempotencyRecord;
+import io.sentinel.gateway.domain.IdempotencyId;
 import io.sentinel.gateway.repository.IdempotencyRepository;
 import io.sentinel.gateway.service.IdempotencyCacheService.CachedIdempotencyEntry;
 import java.nio.charset.StandardCharsets;
@@ -34,8 +35,9 @@ public class IdempotencyService {
     }
 
     @Transactional
-    public ReservationResult reserve(String key, String requestHash) {
-        Optional<CachedIdempotencyEntry> cached = cacheService.get(key);
+    public ReservationResult reserve(String clientId, String key, String requestHash) {
+        IdempotencyId id = new IdempotencyId(clientId, key);
+        Optional<CachedIdempotencyEntry> cached = cacheService.get(clientId, key);
         if (cached.isPresent()) {
             CachedIdempotencyEntry entry = cached.get();
             if (!entry.requestHash().equals(requestHash)) {
@@ -44,41 +46,41 @@ public class IdempotencyService {
             return ReservationResult.replay(entry.responseStatus(), entry.responseBody());
         }
 
-        Optional<IdempotencyRecord> existing = repository.findById(key);
+        Optional<IdempotencyRecord> existing = repository.findById(id);
         if (existing.isPresent()) {
             ReservationResult result = evaluateExisting(existing.get(), requestHash);
             if (result.state() == ReservationResult.State.REPLAY) {
-                cacheService.putCompleted(key, requestHash, result.status(), result.body());
+                cacheService.putCompleted(clientId, key, requestHash, result.status(), result.body());
             }
             return result;
         }
 
         try {
-            repository.saveAndFlush(new IdempotencyRecord(key, requestHash));
+            repository.saveAndFlush(new IdempotencyRecord(clientId, key, requestHash));
             return ReservationResult.acquired();
         } catch (DataIntegrityViolationException ex) {
-            IdempotencyRecord concurrent = repository.findById(key)
+            IdempotencyRecord concurrent = repository.findById(id)
                 .orElseThrow(() -> ex);
             return evaluateExisting(concurrent, requestHash);
         }
     }
 
     @Transactional
-    public void complete(String key, int status, String responseBody) {
-        IdempotencyRecord record = repository.findById(key)
+    public void complete(String clientId, String key, int status, String responseBody) {
+        IdempotencyRecord record = repository.findById(new IdempotencyId(clientId, key))
             .orElseThrow(() -> new IllegalStateException("Missing idempotency key: " + key));
         record.markCompleted(status, responseBody);
         repository.save(record);
-        cacheService.putCompleted(key, record.getRequestHash(), status, responseBody);
+        cacheService.putCompleted(clientId, key, record.getRequestHash(), status, responseBody);
     }
 
     @Transactional
-    public void fail(String key, int status, String responseBody) {
-        IdempotencyRecord record = repository.findById(key)
+    public void fail(String clientId, String key, int status, String responseBody) {
+        IdempotencyRecord record = repository.findById(new IdempotencyId(clientId, key))
             .orElseThrow(() -> new IllegalStateException("Missing idempotency key: " + key));
         record.markFailed(status, responseBody);
         repository.save(record);
-        cacheService.evict(key);
+        cacheService.evict(clientId, key);
     }
 
     private ReservationResult evaluateExisting(IdempotencyRecord record, String requestHash) {
