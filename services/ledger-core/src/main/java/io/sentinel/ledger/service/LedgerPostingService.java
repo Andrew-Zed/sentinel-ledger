@@ -123,7 +123,7 @@ public class LedgerPostingService {
             toJson(Map.of(
                 "journalId", journalId.toString(),
                 "reference", reference,
-                "amountMinor", debitSum
+                "totalAmountMinor", debitSum
             ))
         );
         outboxEventRepository.save(outbox);
