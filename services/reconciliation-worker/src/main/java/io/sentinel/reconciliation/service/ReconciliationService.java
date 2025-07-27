@@ -60,7 +60,7 @@ public class ReconciliationService {
         Integer staleOutboxCount = jdbcTemplate.queryForObject("""
             SELECT COUNT(*)
             FROM outbox_events
-            WHERE published_at IS NULL
+            WHERE status IN ('PENDING', 'FAILED')
               AND created_at < NOW() - (? * INTERVAL '1 minute')
             """, Integer.class, staleOutboxMinutes);
 
